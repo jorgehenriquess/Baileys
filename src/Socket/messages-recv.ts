@@ -2011,6 +2011,12 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 	ws.on('CB:notification', async (node: BinaryNode) => {
 		await processNode('notification', node, 'handling notification', handleNotification)
 	})
+	// rivlia: algumas contas recebem Status de contatos como stanza <status> de topo, que o rc14
+	// não confirma; sem ack o servidor encerra o stream ~50 min depois (500) e reenvia em loop.
+	// Mesma correção dos PRs upstream #2866/#2883 (WhiskeySockets/Baileys#2858).
+	ws.on('CB:status', (node: BinaryNode) => {
+		sendMessageAck(node).catch(error => onUnexpectedError(error, 'acking status'))
+	})
 	ws.on('CB:ack,class:message', (node: BinaryNode) => {
 		handleBadAck(node).catch(error => onUnexpectedError(error, 'handling bad ack'))
 	})
